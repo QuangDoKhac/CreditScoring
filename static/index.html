@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Dự đoán Khả năng Vỡ nợ</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      padding: 30px;
+      max-width: 800px;
+      margin: auto;
+    }
+    h2 { color: #333; }
+    form {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    }
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+    input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      margin-top: 20px;
+      padding: 12px 18px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover { background: #0056b3; }
+    #result {
+      margin-top: 20px;
+      padding: 15px;
+      background: #e9f7ef;
+      border-left: 5px solid #28a745;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h2>🔮 Hệ thống Dự đoán Vỡ nợ Tín dụng</h2>
+  <p>Nhập thông tin khách hàng để dự đoán khả năng vỡ nợ trong 2 năm tới.</p>
+  
+  <form id="predictForm">
+    <label>Tỷ lệ sử dụng thẻ tín dụng (RevolvingUtilizationOfUnsecuredLines):</label>
+    <input type="number" step="0.01" name="RevolvingUtilizationOfUnsecuredLines" required>
+
+    <label>Tuổi (age):</label>
+    <input type="number" name="age" required>
+
+    <label>Số lần trễ hạn 30–59 ngày:</label>
+    <input type="number" name="NumberOfTime30-59DaysPastDueNotWorse" required>
+
+    <label>Tỷ lệ nợ (DebtRatio):</label>
+    <input type="number" step="0.01" name="DebtRatio" required>
+
+    <label>Thu nhập hàng tháng (MonthlyIncome):</label>
+    <input type="number" name="MonthlyIncome" required>
+
+    <label>Số tài khoản tín dụng đang mở:</label>
+    <input type="number" name="NumberOfOpenCreditLinesAndLoans" required>
+
+    <label>Số lần trễ hạn ≥ 90 ngày:</label>
+    <input type="number" name="NumberOfTimes90DaysLate" required>
+
+    <label>Số khoản vay bất động sản:</label>
+    <input type="number" name="NumberRealEstateLoansOrLines" required>
+
+    <label>Số lần trễ hạn 60–89 ngày:</label>
+    <input type="number" name="NumberOfTime60-89DaysPastDueNotWorse" required>
+
+    <label>Số người phụ thuộc:</label>
+    <input type="number" name="NumberOfDependents" required>
+
+    <button type="submit">Dự đoán</button>
+  </form>
+
+  <div id="result" style="display: none;"></div>
+
+  <script>
+    document.getElementById("predictForm").addEventListener("submit", async function(event) {
+      event.preventDefault(); // Ngăn reload trang
+
+      const formData = new FormData(this);
+      const data = {};
+      formData.forEach((value, key) => data[key] = value);
+
+      const response = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+
+      const resultDiv = document.getElementById("result");
+      if (response.ok) {
+        const res = await response.json();
+        resultDiv.style.display = "block";
+        resultDiv.innerHTML = `
+          <b>Kết quả dự đoán:</b><br>
+          - Vỡ nợ (1) hay Không (0): <b>${res.prediction}</b><br>
+          - Xác suất vỡ nợ: <b>${(res.probability * 100).toFixed(2)}%</b>
+        `;
+      } else {
+        const err = await response.json();
+        resultDiv.style.display = "block";
+        resultDiv.innerHTML = `<b style="color:red">Lỗi:</b> ${err.error}`;
+      }
+    });
+  </script>
+</body>
+</html>
